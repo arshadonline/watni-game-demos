@@ -1,0 +1,11 @@
+{
+  "name": "watni-game-demos",
+  "version": "1.0.0",
+  "description": "Watni Digital - Game Development Course Demos",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coin Collector - Watni Digital Game Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden;
+        }
+        .game-wrapper {
+            text-align: center;
+        }
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #1a1a4e, #2a2a6e);
+            border-radius: 12px 12px 0 0;
+            border: 2px solid #4a4a8e;
+            border-bottom: none;
+        }
+        .stat {
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .stat span {
+            color: #ffd700;
+        }
+        .lives { color: #ff6b6b; }
+        canvas {
+            border: 2px solid #4a4a8e;
+            display: block;
+            background: #111133;
+        }
+        .game-footer {
+            padding: 10px;
+            background: linear-gradient(135deg, #1a1a4e, #2a2a6e);
+            border-radius: 0 0 12px 12px;
+            border: 2px solid #4a4a8e;
+            border-top: none;
+            color: #8888bb;
+            font-size: 13px;
+        }
+        .controls-hint {
+            margin-top: 15px;
+            color: #6666aa;
+            font-size: 14px;
+        }
+        .controls-hint kbd {
+            background: #2a2a5e;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid #4a4a8e;
+            color: #aaaadd;
+            margin: 0 3px;
+        }
+        .mobile-controls {
+            display: none;
+            margin-top: 15px;
+            gap: 5px;
+        }
+        .mobile-controls button {
+            width: 65px;
+            height: 65px;
+            font-size: 28px;
+            border: 2px solid #4a4a8e;
+            background: linear-gradient(135deg, #1a1a4e, #2a2a6e);
+            color: #fff;
+            border-radius: 12px;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .mobile-controls button:active {
+            background: #3a3a7e;
+            transform: scale(0.95);
+        }
+        .dpad {
+            display: grid;
+            grid-template-columns: 65px 65px 65px;
+            grid-template-rows: 65px 65px 65px;
+            gap: 5px;
+            justify-content: center;
+        }
+        .dpad button:nth-child(1) { grid-column: 2; grid-row: 1; }
+        .dpad button:nth-child(2) { grid-column: 1; grid-row: 2; }
+        .dpad button:nth-child(3) { grid-column: 3; grid-row: 2; }
+        .dpad button:nth-child(4) { grid-column: 2; grid-row: 3; }
+        @media (max-width: 600px) {
+            .mobile-controls { display: block; }
+            canvas { max-width: 100vw; }
+        }
+        .branding {
+            margin-top: 20px;
+            color: #4a4a8e;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div class="game-header" id="gameHeader">
+            <div class="stat">Score: <span id="scoreDisplay">0</span></div>
+            <div class="stat">Level: <span id="levelDisplay">1</span></div>
+            <div class="stat">Coins: <span id="coinsDisplay">0</span>/<span id="totalCoinsDisplay">0</span></div>
+            <div class="stat lives">Lives: <span id="livesDisplay">❤️❤️❤️</span></div>
+        </div>
+        <canvas id="gameCanvas" width="700" height="500"></canvas>
+        <div class="game-footer">
+            <span id="messageDisplay">Collect all coins to advance! Avoid the red enemies!</span>
+        </div>
+        <div class="controls-hint">
+            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> to move &nbsp;|&nbsp; <kbd>Space</kbd> to start/restart
+        </div>
+        <div class="mobile-controls">
+            <div class="dpad">
+                <button id="btnUp">▲</button>
+                <button id="btnLeft">◀</button>
+                <button id="btnRight">▶</button>
+                <button id="btnDown">▼</button>
+            </div>
+        </div>
+        <div class="branding">Built by Watni Digital | Game Development Course Demo</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Game State
+        let gameState = 'start'; // start, playing, gameover, levelup
+        let score = 0;
+        let level = 1;
+        let lives = 3;
+        let coinsCollected = 0;
+        let particles = [];
+        let screenShake = 0;
+        let starField = [];
+
+        // Create star background
+        for (let i = 0; i < 80; i++) {
+            starField.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                size: Math.random() * 2 + 0.5,
+                twinkle: Math.random() * Math.PI * 2,
+                speed: Math.random() * 0.02 + 0.01
+            });
+        }
+
+        // Player
+        const player = {
+            x: 350, y: 250,
+            width: 30, height: 30,
+            speed: 4,
+            dx: 0, dy: 0,
+            color: '#4fc3f7',
+            trail: [],
+            angle: 0,
+            invincible: 0
+        };
+
+        // Coins
+        let coins = [];
+        // Enemies
+        let enemies = [];
+        // Power-ups
+        let powerups = [];
+
+        // Input
+        const keys = {};
+
+        function generateLevel() {
+            coins = [];
+            enemies = [];
+            powerups = [];
+            coinsCollected = 0;
+
+            // Generate coins
+            const coinCount = 5 + level * 3;
+            for (let i = 0; i < coinCount; i++) {
+                coins.push({
+                    x: Math.random() * (canvas.width - 60) + 30,
+                    y: Math.random() * (canvas.height - 60) + 30,
+                    radius: 10,
+                    collected: false,
+                    bobOffset: Math.random() * Math.PI * 2,
+                    sparkle: 0
+                });
+            }
+
+            // Generate enemies
+            const enemyCount = Math.min(2 + level, 10);
+            for (let i = 0; i < enemyCount; i++) {
+                const speed = 1 + level * 0.3 + Math.random() * 0.5;
+                enemies.push({
+                    x: Math.random() * (canvas.width - 40) + 20,
+                    y: Math.random() * (canvas.height - 40) + 20,
+                    width: 24,
+                    height: 24,
+                    dx: (Math.random() > 0.5 ? 1 : -1) * speed,
+                    dy: (Math.random() > 0.5 ? 1 : -1) * speed,
+                    color: '#ff4757',
+                    angle: 0,
+                    type: Math.random() > 0.7 ? 'chaser' : 'bouncer'
+                });
+            }
+
+            // Power-up (speed boost) every 2 levels
+            if (level % 2 === 0) {
+                powerups.push({
+                    x: Math.random() * (canvas.width - 40) + 20,
+                    y: Math.random() * (canvas.height - 40) + 20,
+                    radius: 12,
+                    type: 'speed',
+                    active: true,
+                    pulse: 0
+                });
+            }
+            // Shield power-up every 3 levels
+            if (level % 3 === 0) {
+                powerups.push({
+                    x: Math.random() * (canvas.width - 40) + 20,
+                    y: Math.random() * (canvas.height - 40) + 20,
+                    radius: 12,
+                    type: 'shield',
+                    active: true,
+                    pulse: 0
+                });
+            }
+
+            document.getElementById('totalCoinsDisplay').textContent = coinCount;
+            resetPlayer();
+        }
+
+        function resetPlayer() {
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+            player.dx = 0;
+            player.dy = 0;
+            player.trail = [];
+        }
+
+        // Particle system
+        function spawnParticles(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    dx: (Math.random() - 0.5) * 6,
+                    dy: (Math.random() - 0.5) * 6,
+                    life: 1,
+                    decay: Math.random() * 0.03 + 0.02,
+                    color,
+                    size: Math.random() * 4 + 2
+                });
+            }
+        }
+
+        function updateParticles() {
+            particles = particles.filter(p => {
+                p.x += p.dx;
+                p.y += p.dy;
+                p.life -= p.decay;
+                p.dx *= 0.98;
+                p.dy *= 0.98;
+                return p.life > 0;
+            });
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        // Update
+        function update() {
+            if (gameState !== 'playing') return;
+
+            // Player movement
+            player.dx = 0;
+            player.dy = 0;
+            if (keys['ArrowLeft'] || keys['KeyA']) player.dx = -player.speed;
+            if (keys['ArrowRight'] || keys['KeyD']) player.dx = player.speed;
+            if (keys['ArrowUp'] || keys['KeyW']) player.dy = -player.speed;
+            if (keys['ArrowDown'] || keys['KeyS']) player.dy = player.speed;
+
+            // Diagonal normalization
+            if (player.dx !== 0 && player.dy !== 0) {
+                player.dx *= 0.707;
+                player.dy *= 0.707;
+            }
+
+            player.x += player.dx;
+            player.y += player.dy;
+
+            // Boundaries
+            player.x = Math.max(player.width / 2, Math.min(canvas.width - player.width / 2, player.x));
+            player.y = Math.max(player.height / 2, Math.min(canvas.height - player.height / 2, player.y));
+
+            // Player trail
+            if (player.dx !== 0 || player.dy !== 0) {
+                player.trail.push({ x: player.x, y: player.y, life: 1 });
+                if (player.trail.length > 12) player.trail.shift();
+            }
+            player.trail.forEach(t => t.life -= 0.08);
+            player.trail = player.trail.filter(t => t.life > 0);
+
+            player.angle += 0.05;
+            if (player.invincible > 0) player.invincible--;
+
+            // Coin collection
+            coins.forEach(coin => {
+                if (coin.collected) return;
+                const dist = Math.hypot(player.x - coin.x, player.y - coin.y);
+                if (dist < player.width / 2 + coin.radius) {
+                    coin.collected = true;
+                    coinsCollected++;
+                    score += 10 * level;
+                    spawnParticles(coin.x, coin.y, '#ffd700', 12);
+                    updateHUD();
+
+                    // Check level complete
+                    if (coinsCollected >= coins.length) {
+                        gameState = 'levelup';
+                        setTimeout(() => {
+                            level++;
+                            generateLevel();
+                            gameState = 'playing';
+                            updateHUD();
+                        }, 1500);
+                    }
+                }
+            });
+
+            // Power-up collection
+            powerups.forEach(p => {
+                if (!p.active) return;
+                const dist = Math.hypot(player.x - p.x, player.y - p.y);
+                if (dist < player.width / 2 + p.radius) {
+                    p.active = false;
+                    if (p.type === 'speed') {
+                        player.speed = 7;
+                        spawnParticles(p.x, p.y, '#00ff88', 15);
+                        setTimeout(() => player.speed = 4, 5000);
+                    } else if (p.type === 'shield') {
+                        player.invincible = 180; // 3 seconds at 60fps
+                        spawnParticles(p.x, p.y, '#88ddff', 15);
+                    }
+                }
+            });
+
+            // Enemy movement
+            enemies.forEach(enemy => {
+                if (enemy.type === 'chaser') {
+                    // Slowly chase the player
+                    const angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+                    const chaseSpeed = 1 + level * 0.2;
+                    enemy.dx = Math.cos(angle) * chaseSpeed;
+                    enemy.dy = Math.sin(angle) * chaseSpeed;
+                }
+
+                enemy.x += enemy.dx;
+                enemy.y += enemy.dy;
+
+                // Bounce off walls
+                if (enemy.x <= enemy.width / 2 || enemy.x >= canvas.width - enemy.width / 2) {
+                    enemy.dx *= -1;
+                    enemy.x = Math.max(enemy.width / 2, Math.min(canvas.width - enemy.width / 2, enemy.x));
+                }
+                if (enemy.y <= enemy.height / 2 || enemy.y >= canvas.height - enemy.height / 2) {
+                    enemy.dy *= -1;
+                    enemy.y = Math.max(enemy.height / 2, Math.min(canvas.height - enemy.height / 2, enemy.y));
+                }
+
+                enemy.angle += 0.08;
+
+                // Collision with player
+                if (player.invincible <= 0) {
+                    const dist = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+                    if (dist < player.width / 2 + enemy.width / 2) {
+                        lives--;
+                        player.invincible = 120; // 2 seconds invincibility
+                        screenShake = 15;
+                        spawnParticles(player.x, player.y, '#ff4757', 20);
+                        updateHUD();
+
+                        if (lives <= 0) {
+                            gameState = 'gameover';
+                        } else {
+                            resetPlayer();
+                        }
+                    }
+                }
+            });
+
+            // Screen shake decay
+            if (screenShake > 0) screenShake *= 0.9;
+
+            updateParticles();
+        }
+
+        // Draw
+        function draw() {
+            ctx.save();
+
+            // Screen shake
+            if (screenShake > 0.5) {
+                ctx.translate(
+                    (Math.random() - 0.5) * screenShake,
+                    (Math.random() - 0.5) * screenShake
+                );
+            }
+
+            // Background
+            ctx.fillStyle = '#111133';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Stars
+            starField.forEach(star => {
+                star.twinkle += star.speed;
+                const brightness = 0.3 + Math.sin(star.twinkle) * 0.3;
+                ctx.globalAlpha = brightness;
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Grid lines (subtle)
+            ctx.strokeStyle = 'rgba(100, 100, 200, 0.05)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < canvas.width; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+
+            if (gameState === 'start') {
+                drawStartScreen();
+                ctx.restore();
+                return;
+            }
+
+            // Coins
+            const time = Date.now() / 1000;
+            coins.forEach(coin => {
+                if (coin.collected) return;
+                const bob = Math.sin(time * 3 + coin.bobOffset) * 3;
+
+                // Glow
+                ctx.shadowColor = '#ffd700';
+                ctx.shadowBlur = 15;
+
+                // Coin body
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.arc(coin.x, coin.y + bob, coin.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Inner circle
+                ctx.fillStyle = '#ffed4a';
+                ctx.beginPath();
+                ctx.arc(coin.x, coin.y + bob, coin.radius * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Dollar sign
+                ctx.fillStyle = '#e6a800';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('$', coin.x, coin.y + bob + 1);
+
+                ctx.shadowBlur = 0;
+            });
+
+            // Power-ups
+            powerups.forEach(p => {
+                if (!p.active) return;
+                p.pulse += 0.05;
+                const pulseSize = Math.sin(p.pulse) * 3;
+
+                ctx.shadowColor = p.type === 'speed' ? '#00ff88' : '#88ddff';
+                ctx.shadowBlur = 20;
+
+                ctx.fillStyle = p.type === 'speed' ? '#00ff88' : '#88ddff';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius + pulseSize, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(p.type === 'speed' ? '⚡' : '🛡', p.x, p.y);
+
+                ctx.shadowBlur = 0;
+            });
+
+            // Enemies
+            enemies.forEach(enemy => {
+                ctx.save();
+                ctx.translate(enemy.x, enemy.y);
+                ctx.rotate(enemy.angle);
+
+                // Glow
+                ctx.shadowColor = enemy.type === 'chaser' ? '#ff0044' : '#ff4757';
+                ctx.shadowBlur = 10;
+
+                // Enemy body (diamond shape for chasers, square for bouncers)
+                ctx.fillStyle = enemy.type === 'chaser' ? '#ff0044' : '#ff4757';
+                if (enemy.type === 'chaser') {
+                    ctx.beginPath();
+                    ctx.moveTo(0, -enemy.height / 2);
+                    ctx.lineTo(enemy.width / 2, 0);
+                    ctx.lineTo(0, enemy.height / 2);
+                    ctx.lineTo(-enemy.width / 2, 0);
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    ctx.fillRect(-enemy.width / 2, -enemy.height / 2, enemy.width, enemy.height);
+                }
+
+                // Eye
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(0, -2, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(0, -2, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+                ctx.restore();
+            });
+
+            // Player trail
+            player.trail.forEach(t => {
+                ctx.globalAlpha = t.life * 0.3;
+                ctx.fillStyle = player.invincible > 0 ? '#88ddff' : '#4fc3f7';
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, player.width / 2 * t.life, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Player
+            if (player.invincible <= 0 || Math.floor(player.invincible / 4) % 2 === 0) {
+                ctx.save();
+                ctx.translate(player.x, player.y);
+
+                // Shield effect
+                if (player.invincible > 0) {
+                    ctx.strokeStyle = 'rgba(136, 221, 255, 0.5)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, player.width / 2 + 8, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // Glow
+                ctx.shadowColor = '#4fc3f7';
+                ctx.shadowBlur = 15;
+
+                // Body (circle)
+                ctx.fillStyle = '#4fc3f7';
+                ctx.beginPath();
+                ctx.arc(0, 0, player.width / 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Inner highlight
+                ctx.fillStyle = '#81d4fa';
+                ctx.beginPath();
+                ctx.arc(-3, -3, player.width / 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Eyes
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(-5, -3, 4, 0, Math.PI * 2);
+                ctx.arc(5, -3, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#111';
+                ctx.beginPath();
+                ctx.arc(-4, -3, 2, 0, Math.PI * 2);
+                ctx.arc(6, -3, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Smile
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(0, 1, 6, 0.1 * Math.PI, 0.9 * Math.PI);
+                ctx.stroke();
+
+                ctx.shadowBlur = 0;
+                ctx.restore();
+            }
+
+            // Speed boost indicator
+            if (player.speed > 4) {
+                ctx.fillStyle = 'rgba(0, 255, 136, 0.7)';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('⚡ SPEED BOOST', player.x, player.y - 25);
+            }
+
+            // Particles
+            drawParticles();
+
+            // Level up screen
+            if (gameState === 'levelup') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = '#ffd700';
+                ctx.font = 'bold 48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('LEVEL UP!', canvas.width / 2, canvas.height / 2 - 10);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = '20px Arial';
+                ctx.fillText(`Level ${level + 1} incoming...`, canvas.width / 2, canvas.height / 2 + 30);
+            }
+
+            // Game over
+            if (gameState === 'gameover') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = '#ff4757';
+                ctx.font = 'bold 52px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 40);
+
+                ctx.fillStyle = '#ffd700';
+                ctx.font = 'bold 28px Arial';
+                ctx.fillText(`Final Score: ${score}`, canvas.width / 2, canvas.height / 2 + 10);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = '18px Arial';
+                ctx.fillText(`You reached Level ${level}`, canvas.width / 2, canvas.height / 2 + 45);
+
+                ctx.fillStyle = '#8888bb';
+                ctx.font = '16px Arial';
+                ctx.fillText('Press SPACE to play again', canvas.width / 2, canvas.height / 2 + 85);
+            }
+
+            ctx.restore();
+        }
+
+        function drawStartScreen() {
+            // Title
+            ctx.fillStyle = '#4fc3f7';
+            ctx.font = 'bold 52px Arial';
+            ctx.textAlign = 'center';
+            ctx.shadowColor = '#4fc3f7';
+            ctx.shadowBlur = 20;
+            ctx.fillText('COIN COLLECTOR', canvas.width / 2, 120);
+            ctx.shadowBlur = 0;
+
+            // Subtitle
+            ctx.fillStyle = '#8888cc';
+            ctx.font = '18px Arial';
+            ctx.fillText('A Watni Digital Game Demo', canvas.width / 2, 160);
+
+            // Animated coin
+            const bobY = Math.sin(Date.now() / 400) * 10;
+            ctx.fillStyle = '#ffd700';
+            ctx.shadowColor = '#ffd700';
+            ctx.shadowBlur = 20;
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, 220 + bobY, 25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffed4a';
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, 220 + bobY, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#e6a800';
+            ctx.font = 'bold 22px Arial';
+            ctx.fillText('$', canvas.width / 2, 222 + bobY);
+            ctx.shadowBlur = 0;
+
+            // Instructions
+            const instructions = [
+                { icon: '🟦', text: 'You are the blue character' },
+                { icon: '🟡', text: 'Collect all gold coins' },
+                { icon: '🔴', text: 'Avoid red enemies' },
+                { icon: '⚡', text: 'Grab power-ups for boosts' },
+                { icon: '🏆', text: 'Score points & advance levels' }
+            ];
+
+            instructions.forEach((inst, i) => {
+                ctx.fillStyle = '#aaaadd';
+                ctx.font = '16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${inst.icon}  ${inst.text}`, canvas.width / 2, 290 + i * 30);
+            });
+
+            // Start prompt
+            const pulse = Math.sin(Date.now() / 300) * 0.3 + 0.7;
+            ctx.globalAlpha = pulse;
+            ctx.fillStyle = '#ffd700';
+            ctx.font = 'bold 22px Arial';
+            ctx.fillText('Press SPACE to Start', canvas.width / 2, 470);
+            ctx.globalAlpha = 1;
+        }
+
+        function updateHUD() {
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('levelDisplay').textContent = level;
+            document.getElementById('coinsDisplay').textContent = coinsCollected;
+
+            let heartsStr = '';
+            for (let i = 0; i < lives; i++) heartsStr += '❤️';
+            for (let i = lives; i < 3; i++) heartsStr += '🖤';
+            document.getElementById('livesDisplay').textContent = heartsStr;
+        }
+
+        function resetGame() {
+            score = 0;
+            level = 1;
+            lives = 3;
+            coinsCollected = 0;
+            player.speed = 4;
+            player.invincible = 0;
+            particles = [];
+            screenShake = 0;
+            generateLevel();
+            updateHUD();
+            document.getElementById('messageDisplay').textContent = 'Collect all coins to advance! Avoid the red enemies!';
+        }
+
+        // Input handlers
+        document.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (gameState === 'start') {
+                    gameState = 'playing';
+                    resetGame();
+                } else if (gameState === 'gameover') {
+                    gameState = 'playing';
+                    resetGame();
+                }
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // Mobile controls
+        function setupMobileButton(id, keyCode) {
+            const btn = document.getElementById(id);
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyCode] = true; });
+            btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyCode] = false; });
+            btn.addEventListener('mousedown', () => keys[keyCode] = true);
+            btn.addEventListener('mouseup', () => keys[keyCode] = false);
+        }
+        setupMobileButton('btnUp', 'ArrowUp');
+        setupMobileButton('btnDown', 'ArrowDown');
+        setupMobileButton('btnLeft', 'ArrowLeft');
+        setupMobileButton('btnRight', 'ArrowRight');
+
+        // Touch on canvas to start
+        canvas.addEventListener('touchstart', (e) => {
+            if (gameState === 'start' || gameState === 'gameover') {
+                e.preventDefault();
+                gameState = 'playing';
+                resetGame();
+            }
+        });
+
+        // Game loop
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        generateLevel();
+        updateHUD();
+        gameLoop();
+    </script>
+</body>
+</html>
