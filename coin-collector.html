@@ -10,19 +10,25 @@
             background: #0a0a2e;
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;
             min-height: 100vh;
             font-family: 'Segoe UI', sans-serif;
-            overflow: hidden;
+            overflow-x: hidden;
+            overflow-y: auto;
+            padding: 10px;
         }
         .game-wrapper {
             text-align: center;
+            width: 100%;
+            max-width: 720px;
         }
         .game-header {
             display: flex;
-            justify-content: space-between;
+            flex-wrap: wrap;
+            justify-content: center;
             align-items: center;
-            padding: 10px 20px;
+            gap: 8px 16px;
+            padding: 10px 16px;
             background: linear-gradient(135deg, #1a1a4e, #2a2a6e);
             border-radius: 12px 12px 0 0;
             border: 2px solid #4a4a8e;
@@ -30,8 +36,9 @@
         }
         .stat {
             color: #fff;
-            font-size: 16px;
+            font-size: 14px;
             font-weight: 600;
+            white-space: nowrap;
         }
         .stat span {
             color: #ffd700;
@@ -41,42 +48,50 @@
             border: 2px solid #4a4a8e;
             display: block;
             background: #111133;
+            width: 100%;
+            height: auto;
         }
         .game-footer {
-            padding: 10px;
+            padding: 8px 12px;
             background: linear-gradient(135deg, #1a1a4e, #2a2a6e);
             border-radius: 0 0 12px 12px;
             border: 2px solid #4a4a8e;
             border-top: none;
             color: #8888bb;
-            font-size: 13px;
+            font-size: 12px;
         }
         .controls-hint {
-            margin-top: 15px;
+            margin-top: 12px;
             color: #6666aa;
-            font-size: 14px;
+            font-size: 13px;
         }
         .controls-hint kbd {
             background: #2a2a5e;
-            padding: 4px 10px;
+            padding: 3px 8px;
             border-radius: 6px;
             border: 1px solid #4a4a8e;
             color: #aaaadd;
-            margin: 0 3px;
+            margin: 0 2px;
         }
         .mobile-controls {
             display: none;
-            margin-top: 15px;
-            gap: 5px;
+            margin-top: 12px;
+        }
+        .mobile-btn-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
         }
         .mobile-controls button {
-            width: 65px;
-            height: 65px;
-            font-size: 28px;
+            width: 60px;
+            height: 60px;
+            font-size: 24px;
             border: 2px solid #4a4a8e;
             background: linear-gradient(135deg, #1a1a4e, #2a2a6e);
             color: #fff;
-            border-radius: 12px;
+            border-radius: 14px;
             cursor: pointer;
             user-select: none;
             -webkit-user-select: none;
@@ -84,25 +99,42 @@
         }
         .mobile-controls button:active {
             background: #3a3a7e;
-            transform: scale(0.95);
+            transform: scale(0.92);
+        }
+        .mobile-controls .btn-start {
+            width: auto;
+            padding: 0 20px;
+            height: 44px;
+            font-size: 14px;
+            background: linear-gradient(135deg, #4a4a8e, #6a6abe);
+            border-color: #8888cc;
+            margin-top: 8px;
         }
         .dpad {
             display: grid;
-            grid-template-columns: 65px 65px 65px;
-            grid-template-rows: 65px 65px 65px;
-            gap: 5px;
+            grid-template-columns: 60px 60px 60px;
+            grid-template-rows: 60px 60px 60px;
+            gap: 6px;
             justify-content: center;
         }
-        .dpad button:nth-child(1) { grid-column: 2; grid-row: 1; }
-        .dpad button:nth-child(2) { grid-column: 1; grid-row: 2; }
-        .dpad button:nth-child(3) { grid-column: 3; grid-row: 2; }
-        .dpad button:nth-child(4) { grid-column: 2; grid-row: 3; }
+        .dpad button:nth-child(1) { grid-column: 2; grid-row: 1; }  /* Up */
+        .dpad button:nth-child(2) { grid-column: 1; grid-row: 2; }  /* Left */
+        .dpad button:nth-child(3) { grid-column: 3; grid-row: 2; }  /* Right */
+        .dpad button:nth-child(4) { grid-column: 2; grid-row: 3; }  /* Down */
         @media (max-width: 600px) {
+            body { padding: 4px; align-items: flex-start; }
             .mobile-controls { display: block; }
-            canvas { max-width: 100vw; }
+            .controls-hint { display: none; }
+            .game-header { padding: 8px 10px; gap: 6px 10px; }
+            .stat { font-size: 12px; }
+            .game-footer { font-size: 11px; padding: 6px 8px; }
+            .branding { font-size: 10px; margin-top: 10px; }
+        }
+        @media (min-width: 601px) {
+            body { align-items: center; }
         }
         .branding {
-            margin-top: 20px;
+            margin-top: 14px;
             color: #4a4a8e;
             font-size: 12px;
         }
@@ -114,14 +146,14 @@
             <div class="stat">Score: <span id="scoreDisplay">0</span></div>
             <div class="stat">Level: <span id="levelDisplay">1</span></div>
             <div class="stat">Coins: <span id="coinsDisplay">0</span>/<span id="totalCoinsDisplay">0</span></div>
-            <div class="stat lives">Lives: <span id="livesDisplay">❤️❤️❤️</span></div>
+            <div class="stat lives">Lives: <span id="livesDisplay">❤️❤️❤️</span> &nbsp; HP: <span id="healthDisplay">🟢🟢🟢</span></div>
         </div>
         <canvas id="gameCanvas" width="700" height="500"></canvas>
         <div class="game-footer">
             <span id="messageDisplay">Collect all coins to advance! Avoid the red enemies!</span>
         </div>
         <div class="controls-hint">
-            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> to move &nbsp;|&nbsp; <kbd>Space</kbd> to start/restart
+            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> to move &nbsp;|&nbsp; <kbd>Space</kbd> to start &nbsp;|&nbsp; <kbd>ESC</kbd> to pause
         </div>
         <div class="mobile-controls">
             <div class="dpad">
@@ -129,6 +161,10 @@
                 <button id="btnLeft">◀</button>
                 <button id="btnRight">▶</button>
                 <button id="btnDown">▼</button>
+            </div>
+            <div class="mobile-btn-row">
+                <button class="btn-start" id="btnStart">TAP TO START</button>
+                <button class="btn-start" id="btnPause">⏸ PAUSE</button>
             </div>
         </div>
         <div class="branding">Built by Watni Digital | Game Development Course Demo</div>
@@ -138,11 +174,30 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
 
+        // Scale helper for responsive text
+        function fs(size) {
+            return Math.round(size * canvas.width / 700) + 'px';
+        }
+        function fsb(size) {
+            return 'bold ' + Math.round(size * canvas.width / 700) + 'px Arial';
+        }
+        function fsr(size) {
+            return Math.round(size * canvas.width / 700) + 'px Arial';
+        }
+
+        // Load Watni bird logo
+        const birdImg = new Image();
+        birdImg.src = 'https://watni-nexus.web.app/watni-icon.png';
+        let birdLoaded = false;
+        birdImg.onload = () => { birdLoaded = true; };
+
         // Game State
-        let gameState = 'start'; // start, playing, gameover, levelup
+        let gameState = 'start'; // start, playing, gameover, levelup, paused
         let score = 0;
         let level = 1;
         let lives = 3;
+        let health = 3; // 3 hits per life
+        const maxHealth = 3;
         let coinsCollected = 0;
         let particles = [];
         let screenShake = 0;
@@ -395,23 +450,29 @@
                 if (player.invincible <= 0) {
                     const dist = Math.hypot(player.x - enemy.x, player.y - enemy.y);
                     if (dist < player.width / 2 + enemy.width / 2) {
-                        lives--;
-                        player.invincible = 120; // 2 seconds invincibility
-                        screenShake = 15;
-                        spawnParticles(player.x, player.y, '#ff4757', 20);
-                        updateHUD();
+                        health--;
+                        player.invincible = 60; // 1 second invincibility per hit
+                        screenShake = 4;
+                        spawnParticles(player.x, player.y, '#ff4757', 12);
 
-                        if (lives <= 0) {
-                            gameState = 'gameover';
-                        } else {
-                            resetPlayer();
+                        if (health <= 0) {
+                            lives--;
+                            if (lives <= 0) {
+                                gameState = 'gameover';
+                                screenShake = 0;
+                            } else {
+                                health = maxHealth;
+                                player.invincible = 120;
+                                resetPlayer();
+                            }
                         }
+                        updateHUD();
                     }
                 }
             });
 
             // Screen shake decay
-            if (screenShake > 0) screenShake *= 0.9;
+            if (screenShake > 0) screenShake *= 0.8;
 
             updateParticles();
         }
@@ -490,7 +551,7 @@
 
                 // Dollar sign
                 ctx.fillStyle = '#e6a800';
-                ctx.font = 'bold 12px Arial';
+                ctx.font = fsb(12);
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText('$', coin.x, coin.y + bob + 1);
@@ -513,7 +574,7 @@
                 ctx.fill();
 
                 ctx.fillStyle = '#fff';
-                ctx.font = 'bold 14px Arial';
+                ctx.font = fsb(14);
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(p.type === 'speed' ? '⚡' : '🛡', p.x, p.y);
@@ -562,61 +623,49 @@
             // Player trail
             player.trail.forEach(t => {
                 ctx.globalAlpha = t.life * 0.3;
-                ctx.fillStyle = player.invincible > 0 ? '#88ddff' : '#4fc3f7';
+                ctx.fillStyle = player.invincible > 0 ? '#88ddff' : '#e91e8c';
                 ctx.beginPath();
                 ctx.arc(t.x, t.y, player.width / 2 * t.life, 0, Math.PI * 2);
                 ctx.fill();
             });
             ctx.globalAlpha = 1;
 
-            // Player
+            // Player — Watni Bird
             if (player.invincible <= 0 || Math.floor(player.invincible / 4) % 2 === 0) {
                 ctx.save();
                 ctx.translate(player.x, player.y);
 
-                // Shield effect
+                // Shield effect when invincible
                 if (player.invincible > 0) {
                     ctx.strokeStyle = 'rgba(136, 221, 255, 0.5)';
                     ctx.lineWidth = 2;
                     ctx.beginPath();
-                    ctx.arc(0, 0, player.width / 2 + 8, 0, Math.PI * 2);
+                    ctx.arc(0, 0, player.width / 2 + 10, 0, Math.PI * 2);
                     ctx.stroke();
                 }
 
-                // Glow
-                ctx.shadowColor = '#4fc3f7';
-                ctx.shadowBlur = 15;
+                // Glow behind the bird
+                ctx.shadowColor = '#e91e8c';
+                ctx.shadowBlur = 18;
 
-                // Body (circle)
-                ctx.fillStyle = '#4fc3f7';
-                ctx.beginPath();
-                ctx.arc(0, 0, player.width / 2, 0, Math.PI * 2);
-                ctx.fill();
+                // Flap animation — bob up/down when moving
+                const flapOffset = (player.dx !== 0 || player.dy !== 0)
+                    ? Math.sin(Date.now() / 80) * 3
+                    : Math.sin(Date.now() / 300) * 2;
 
-                // Inner highlight
-                ctx.fillStyle = '#81d4fa';
-                ctx.beginPath();
-                ctx.arc(-3, -3, player.width / 4, 0, Math.PI * 2);
-                ctx.fill();
+                // Flip bird based on movement direction
+                if (player.dx < 0) ctx.scale(-1, 1);
 
-                // Eyes
-                ctx.fillStyle = '#fff';
-                ctx.beginPath();
-                ctx.arc(-5, -3, 4, 0, Math.PI * 2);
-                ctx.arc(5, -3, 4, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#111';
-                ctx.beginPath();
-                ctx.arc(-4, -3, 2, 0, Math.PI * 2);
-                ctx.arc(6, -3, 2, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Smile
-                ctx.strokeStyle = '#fff';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.arc(0, 1, 6, 0.1 * Math.PI, 0.9 * Math.PI);
-                ctx.stroke();
+                if (birdLoaded) {
+                    const size = 42;
+                    ctx.drawImage(birdImg, -size / 2, -size / 2 + flapOffset, size, size);
+                } else {
+                    // Fallback circle if image not loaded
+                    ctx.fillStyle = '#e91e8c';
+                    ctx.beginPath();
+                    ctx.arc(0, flapOffset, player.width / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
 
                 ctx.shadowBlur = 0;
                 ctx.restore();
@@ -625,7 +674,7 @@
             // Speed boost indicator
             if (player.speed > 4) {
                 ctx.fillStyle = 'rgba(0, 255, 136, 0.7)';
-                ctx.font = '12px Arial';
+                ctx.font = fsr(12);
                 ctx.textAlign = 'center';
                 ctx.fillText('⚡ SPEED BOOST', player.x, player.y - 25);
             }
@@ -639,13 +688,13 @@
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
                 ctx.fillStyle = '#ffd700';
-                ctx.font = 'bold 48px Arial';
+                ctx.font = fsb(36);
                 ctx.textAlign = 'center';
                 ctx.fillText('LEVEL UP!', canvas.width / 2, canvas.height / 2 - 10);
 
                 ctx.fillStyle = '#fff';
-                ctx.font = '20px Arial';
-                ctx.fillText(`Level ${level + 1} incoming...`, canvas.width / 2, canvas.height / 2 + 30);
+                ctx.font = fsr(16);
+                ctx.fillText(`Level ${level + 1} incoming...`, canvas.width / 2, canvas.height / 2 + 25);
             }
 
             // Game over
@@ -654,80 +703,115 @@
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
                 ctx.fillStyle = '#ff4757';
-                ctx.font = 'bold 52px Arial';
+                ctx.font = fsb(38);
                 ctx.textAlign = 'center';
                 ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 40);
 
                 ctx.fillStyle = '#ffd700';
-                ctx.font = 'bold 28px Arial';
-                ctx.fillText(`Final Score: ${score}`, canvas.width / 2, canvas.height / 2 + 10);
+                ctx.font = fsb(22);
+                ctx.fillText(`Final Score: ${score}`, canvas.width / 2, canvas.height / 2);
 
                 ctx.fillStyle = '#fff';
-                ctx.font = '18px Arial';
-                ctx.fillText(`You reached Level ${level}`, canvas.width / 2, canvas.height / 2 + 45);
+                ctx.font = fsr(15);
+                ctx.fillText(`You reached Level ${level}`, canvas.width / 2, canvas.height / 2 + 30);
 
                 ctx.fillStyle = '#8888bb';
-                ctx.font = '16px Arial';
-                ctx.fillText('Press SPACE to play again', canvas.width / 2, canvas.height / 2 + 85);
+                ctx.font = fsr(13);
+                ctx.fillText('Press  R  to Restart   |   Q  to Exit', canvas.width / 2, canvas.height / 2 + 60);
+            }
+
+            // Paused
+            if (gameState === 'paused') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = '#ffd700';
+                ctx.font = fsb(38);
+                ctx.textAlign = 'center';
+                ctx.fillText('PAUSED', canvas.width / 2, canvas.height / 2 - 40);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = fsr(16);
+                ctx.fillText(`Score: ${score}   |   Level: ${level}`, canvas.width / 2, canvas.height / 2);
+
+                ctx.fillStyle = '#aaaadd';
+                ctx.font = fsr(14);
+                ctx.fillText('SPACE  —  Resume', canvas.width / 2, canvas.height / 2 + 35);
+                ctx.fillText('R  —  Restart', canvas.width / 2, canvas.height / 2 + 58);
+                ctx.fillText('Q  —  Exit to Menu', canvas.width / 2, canvas.height / 2 + 81);
+
+                const pulse = Math.sin(Date.now() / 400) * 0.3 + 0.7;
+                ctx.globalAlpha = pulse;
+                ctx.fillStyle = '#ffd700';
+                ctx.font = fsr(12);
+                ctx.fillText('Press ESC to toggle pause', canvas.width / 2, canvas.height / 2 + 110);
+                ctx.globalAlpha = 1;
             }
 
             ctx.restore();
         }
 
         function drawStartScreen() {
+            const ch = canvas.height;
+            const cw = canvas.width;
+            const s = cw / 700; // scale factor
+
             // Title
             ctx.fillStyle = '#4fc3f7';
-            ctx.font = 'bold 52px Arial';
+            ctx.font = fsb(38);
             ctx.textAlign = 'center';
             ctx.shadowColor = '#4fc3f7';
-            ctx.shadowBlur = 20;
-            ctx.fillText('COIN COLLECTOR', canvas.width / 2, 120);
+            ctx.shadowBlur = 15;
+            ctx.fillText('COIN COLLECTOR', cw / 2, ch * 0.2);
             ctx.shadowBlur = 0;
 
             // Subtitle
             ctx.fillStyle = '#8888cc';
-            ctx.font = '18px Arial';
-            ctx.fillText('A Watni Digital Game Demo', canvas.width / 2, 160);
+            ctx.font = fsr(14);
+            ctx.fillText('A Watni Digital Game Demo', cw / 2, ch * 0.27);
 
             // Animated coin
-            const bobY = Math.sin(Date.now() / 400) * 10;
+            const bobY = Math.sin(Date.now() / 400) * 8 * s;
+            const coinY = ch * 0.38;
             ctx.fillStyle = '#ffd700';
             ctx.shadowColor = '#ffd700';
-            ctx.shadowBlur = 20;
+            ctx.shadowBlur = 15;
             ctx.beginPath();
-            ctx.arc(canvas.width / 2, 220 + bobY, 25, 0, Math.PI * 2);
+            ctx.arc(cw / 2, coinY + bobY, 20 * s, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = '#ffed4a';
             ctx.beginPath();
-            ctx.arc(canvas.width / 2, 220 + bobY, 16, 0, Math.PI * 2);
+            ctx.arc(cw / 2, coinY + bobY, 13 * s, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = '#e6a800';
-            ctx.font = 'bold 22px Arial';
-            ctx.fillText('$', canvas.width / 2, 222 + bobY);
+            ctx.font = fsb(18);
+            ctx.fillText('$', cw / 2, coinY + bobY + 2);
             ctx.shadowBlur = 0;
 
             // Instructions
             const instructions = [
-                { icon: '🟦', text: 'You are the blue character' },
+                { icon: '🐦', text: 'You are the Watni Bird' },
                 { icon: '🟡', text: 'Collect all gold coins' },
                 { icon: '🔴', text: 'Avoid red enemies' },
                 { icon: '⚡', text: 'Grab power-ups for boosts' },
                 { icon: '🏆', text: 'Score points & advance levels' }
             ];
 
+            const instrStart = ch * 0.52;
+            const instrGap = ch * 0.07;
             instructions.forEach((inst, i) => {
                 ctx.fillStyle = '#aaaadd';
-                ctx.font = '16px Arial';
+                ctx.font = fsr(13);
                 ctx.textAlign = 'center';
-                ctx.fillText(`${inst.icon}  ${inst.text}`, canvas.width / 2, 290 + i * 30);
+                ctx.fillText(`${inst.icon}  ${inst.text}`, cw / 2, instrStart + i * instrGap);
             });
 
             // Start prompt
             const pulse = Math.sin(Date.now() / 300) * 0.3 + 0.7;
             ctx.globalAlpha = pulse;
             ctx.fillStyle = '#ffd700';
-            ctx.font = 'bold 22px Arial';
-            ctx.fillText('Press SPACE to Start', canvas.width / 2, 470);
+            ctx.font = fsb(18);
+            ctx.fillText('Press SPACE to Start', cw / 2, ch * 0.92);
             ctx.globalAlpha = 1;
         }
 
@@ -740,12 +824,18 @@
             for (let i = 0; i < lives; i++) heartsStr += '❤️';
             for (let i = lives; i < 3; i++) heartsStr += '🖤';
             document.getElementById('livesDisplay').textContent = heartsStr;
+
+            let healthStr = '';
+            for (let i = 0; i < health; i++) healthStr += '🟢';
+            for (let i = health; i < maxHealth; i++) healthStr += '⚫';
+            document.getElementById('healthDisplay').textContent = healthStr;
         }
 
         function resetGame() {
             score = 0;
             level = 1;
             lives = 3;
+            health = maxHealth;
             coinsCollected = 0;
             player.speed = 4;
             player.invincible = 0;
@@ -757,18 +847,55 @@
         }
 
         // Input handlers
+        const preventKeys = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
         document.addEventListener('keydown', (e) => {
+            if (preventKeys.includes(e.code)) e.preventDefault();
             keys[e.code] = true;
 
             if (e.code === 'Space') {
-                e.preventDefault();
                 if (gameState === 'start') {
                     gameState = 'playing';
                     resetGame();
                 } else if (gameState === 'gameover') {
                     gameState = 'playing';
                     resetGame();
+                } else if (gameState === 'paused') {
+                    gameState = 'playing';
+                    document.getElementById('messageDisplay').textContent = 'Collect all coins to advance! Avoid the red enemies!';
                 }
+            }
+
+            if (e.code === 'Escape') {
+                e.preventDefault();
+                if (gameState === 'playing') {
+                    gameState = 'paused';
+                    document.getElementById('messageDisplay').textContent = 'PAUSED — Press SPACE to Resume, R to Restart, Q to Exit';
+                } else if (gameState === 'paused') {
+                    gameState = 'playing';
+                    document.getElementById('messageDisplay').textContent = 'Collect all coins to advance! Avoid the red enemies!';
+                }
+            }
+
+            if (e.code === 'KeyR' && (gameState === 'paused' || gameState === 'gameover')) {
+                e.preventDefault();
+                gameState = 'playing';
+                resetGame();
+            }
+
+            if (e.code === 'KeyQ' && (gameState === 'paused' || gameState === 'gameover')) {
+                e.preventDefault();
+                gameState = 'start';
+                score = 0;
+                level = 1;
+                lives = 3;
+                health = maxHealth;
+                coinsCollected = 0;
+                player.speed = 4;
+                player.invincible = 0;
+                particles = [];
+                screenShake = 0;
+                document.getElementById('messageDisplay').textContent = 'Collect all coins to advance! Avoid the red enemies!';
+                updateHUD();
             }
         });
 
@@ -789,6 +916,48 @@
         setupMobileButton('btnLeft', 'ArrowLeft');
         setupMobileButton('btnRight', 'ArrowRight');
 
+        // Mobile start button
+        document.getElementById('btnStart').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (gameState === 'start' || gameState === 'gameover') {
+                gameState = 'playing';
+                resetGame();
+            } else if (gameState === 'paused') {
+                gameState = 'playing';
+                document.getElementById('messageDisplay').textContent = 'Collect all coins to advance! Avoid the red enemies!';
+            }
+        });
+        document.getElementById('btnStart').addEventListener('click', () => {
+            if (gameState === 'start' || gameState === 'gameover') {
+                gameState = 'playing';
+                resetGame();
+            } else if (gameState === 'paused') {
+                gameState = 'playing';
+                document.getElementById('messageDisplay').textContent = 'Collect all coins to advance! Avoid the red enemies!';
+            }
+        });
+
+        // Mobile pause button
+        document.getElementById('btnPause').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (gameState === 'playing') {
+                gameState = 'paused';
+                document.getElementById('messageDisplay').textContent = 'PAUSED';
+            } else if (gameState === 'paused') {
+                gameState = 'playing';
+                document.getElementById('messageDisplay').textContent = 'Collect all coins to advance! Avoid the red enemies!';
+            }
+        });
+        document.getElementById('btnPause').addEventListener('click', () => {
+            if (gameState === 'playing') {
+                gameState = 'paused';
+                document.getElementById('messageDisplay').textContent = 'PAUSED';
+            } else if (gameState === 'paused') {
+                gameState = 'playing';
+                document.getElementById('messageDisplay').textContent = 'Collect all coins to advance! Avoid the red enemies!';
+            }
+        });
+
         // Touch on canvas to start
         canvas.addEventListener('touchstart', (e) => {
             if (gameState === 'start' || gameState === 'gameover') {
@@ -804,6 +973,20 @@
             draw();
             requestAnimationFrame(gameLoop);
         }
+
+        // Responsive canvas
+        function resizeCanvas() {
+            const wrapper = document.querySelector('.game-wrapper');
+            const maxW = Math.min(wrapper.clientWidth, 700);
+            const ratio = 500 / 700;
+            canvas.width = maxW;
+            canvas.height = Math.round(maxW * ratio);
+        }
+        resizeCanvas();
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            generateLevel();
+        });
 
         generateLevel();
         updateHUD();
